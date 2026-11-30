@@ -33,3 +33,7 @@ main{max-width:1000px;margin:0 auto;padding:14px;display:grid;gap:14px}
 .river::before{content:"";position:absolute;inset:0;background:url('/static/river.jpg') center/cover no-repeat;z-index:3;opacity:.9}
 .river::after{content:"";position:absolute;inset:0;z-index:4;background:linear-gradient(rgba(4,34,42,.25),rgba(4,34,42,.7))}
 .card small{display:block;opacity:.85}
+
+.photo-pick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#pbox{text-align:center}.photo-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:8px}
+.btn.danger-lite{background:rgba(255,80,80,.2);color:#ff8f8f}
