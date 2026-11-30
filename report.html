@@ -12,7 +12,14 @@
 <input name="street" placeholder="Street / ward / address (required)" required>
 <input name="nearby" placeholder="Nearby landmark – e.g. Behind old bathing steps, 50m east of bridge">
 <textarea name="description" rows="3" placeholder="Describe the problem (optional)"></textarea>
-<label class="photo">📷 Add photo<input type="file" name="photo" accept="image/*" capture="environment" id="ph"></label><img id="prev" hidden>
+<div id="pick" class="photo-pick">
+<label class="photo">📷 Take photo<input type="file" accept="image/*" capture="environment" id="ph"></label>
+<label class="photo">🖼️ Choose from gallery<input type="file" accept="image/*" id="gal"></label></div>
+<div id="pbox" hidden><img id="prev" alt="Selected photo preview">
+<div class="photo-actions"><label class="btn alt">🔄 Change photo<input type="file" accept="image/*" id="chg" hidden></label>
+<label class="btn alt">📷 Retake<input type="file" accept="image/*" capture="environment" id="ret" hidden></label>
+<button type="button" class="btn danger-lite" id="rm">🗑️ Remove</button></div>
+<small id="pname"></small></div>
 <button class="btn big" id="go">Submit report</button></form>
 <div id="res" class="glass form" hidden></div>
 {% endblock %}{% block js %}<script>
@@ -28,9 +35,16 @@ gps.onclick=()=>{if(!navigator.geolocation)return alert('Geolocation not support
 navigator.geolocation.getCurrentPosition(p=>{gps.textContent='Use My Current Location';setPos(p.coords.latitude,p.coords.longitude,true)},e=>{gps.textContent='Use My Current Location';alert('Could not get GPS: '+e.message+'. Use a landmark or drag the pin.')},{enableHighAccuracy:true,timeout:15000})};
 lm.onchange=()=>{const o=lm.selectedOptions[0];if(o.dataset.lat)setPos(+o.dataset.lat,+o.dataset.lng,true)};
 chips.onchange=e=>{sos.hidden=e.target.value!=='transformer'};
-ph.onchange=()=>{if(ph.files[0]){prev.src=URL.createObjectURL(ph.files[0]);prev.hidden=false}};
+let photo=null;
+function setPhoto(file){if(!file)return;if(!file.type.startsWith('image/'))return alert('Please choose an image file.');
+if(file.size>10*1024*1024)return alert('Photo is too large (max 10 MB). Please choose a smaller one.');
+if(prev.src)URL.revokeObjectURL(prev.src);photo=file;prev.src=URL.createObjectURL(file);pname.textContent=file.name;pbox.hidden=false;pick.hidden=true}
+function clearPhoto(){if(prev.src)URL.revokeObjectURL(prev.src);photo=null;prev.removeAttribute('src');pname.textContent='';pbox.hidden=true;pick.hidden=false;[ph,gal,chg,ret].forEach(i=>i.value='')}
+[ph,gal,chg,ret].forEach(i=>i.onchange=()=>{setPhoto(i.files[0]);i.value=''});
+rm.onclick=clearPhoto;
 f.onsubmit=async e=>{e.preventDefault();go.disabled=true;go.textContent='Analysing…';
-const r=await fetch('/api/report',{method:'POST',body:new FormData(f)});const d=await r.json();go.disabled=false;go.textContent='Submit report';
+const fd=new FormData(f);if(photo)fd.set('photo',photo,photo.name);
+const r=await fetch('/api/report',{method:'POST',body:fd});const d=await r.json();go.disabled=false;go.textContent='Submit report';
 if(!r.ok)return alert(d.error);f.hidden=true;res.hidden=false;
 res.innerHTML=`<h2>✅ Ticket ${d.ticket}</h2><p><b>Routed to:</b> ${d.department}</p><p><b>Priority:</b> ${d.priority}</p><p><b>⏱ Expected clean-up / fix:</b> ${d.eta}</p>${d.waste_type?`<p><b>♻ Waste type:</b> ${d.waste_type}</p>`:''}${d.severity?`<p><b>Dispatch:</b> ${d.severity}</p><small>🤖 ${d.ai_note}</small>`:''}<br><a class="btn" href="/">View on map</a> <a class="btn alt" href="/report">Another report</a>`};
 </script>{% endblock %}
